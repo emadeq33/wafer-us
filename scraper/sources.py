@@ -22,7 +22,7 @@ QUERIES = [
     "onions", "avocados", "lettuce", "grapes", "oranges", "rice", "pasta", "cereal", "flour", "sugar",
     "coffee", "peanut butter", "olive oil", "soup", "water", "soda", "orange juice", "chips", "cookies",
     "crackers", "ice cream", "paper towels", "toilet paper", "laundry detergent", "dish soap",
-    "trash bags", "shampoo", "toothpaste", "body wash", "deodorant",
+    "trash bags", "shampoo", "toothpaste", "body wash", "deodorant", "monster energy", "celsius", "red bull",
 ]
 
 _MULTI = re.compile(r"(\d+)\s*(?:/|for\b)", re.I)
@@ -56,7 +56,17 @@ def item_offer(it, merchants, now, utc):
     was = it.get("original_price")
     return {"name": name, "store": store, "price": round(price / n, 2), "deal": f"{n} for ${price:g}" if n > 1 else "",
             "per": "lb" if _PER_LB.search(post) else "", "was": was, "until": until,
-            "img": it.get("clean_image_url") or "", "l1": it.get("_L1") or "", "l2": it.get("_L2") or ""}
+            "img": it.get("clean_image_url") or "", "l1": it.get("_L1") or "", "l2": it.get("_L2") or "", "is_promo": True}
+
+
+def ecom_offer(e, merchants):
+    """One Flipp ecom item (a store's everyday online shelf price, not a weekly ad) as a raw offer, or None."""
+    store = merchants.get(e.get("merchant_id"))
+    price, name = e.get("current_price"), (e.get("name") or "").strip()
+    if not store or not name or not price or price <= 0:
+        return None
+    return {"name": name, "store": store, "price": round(price, 2), "deal": "", "per": "", "was": e.get("original_price"),
+            "until": None, "img": e.get("image_url") or "", "l1": "", "l2": "", "is_promo": False}
 
 
 def _get(url):
@@ -69,16 +79,17 @@ def fetch_city(city, merchants, get=_get, pause=0.7):
     seen, out, errors = set(), [], 0
     for q in QUERIES:
         try:
-            items = get(SEARCH.format(zip=city["zip"], q=urllib.parse.quote(q)))["items"]
+            d = get(SEARCH.format(zip=city["zip"], q=urllib.parse.quote(q)))
         except Exception:  # one bad query must not drop the whole city
             errors += 1
             continue
         finally:
             time.sleep(pause)
-        for it in items:
-            o = item_offer(it, merchants, now, city["utc"])
-            if o and it["id"] not in seen:
-                seen.add(it["id"])
+        found = [(("ad", it.get("id")), item_offer(it, merchants, now, city["utc"])) for it in d.get("items", [])]
+        found += [(("shelf", e.get("global_id")), ecom_offer(e, merchants)) for e in d.get("ecom_items", [])]
+        for uid, o in found:
+            if o and uid not in seen:
+                seen.add(uid)
                 out.append(dict(o, cities=[city["id"]]))
     if errors > len(QUERIES) // 2:
         raise RuntimeError(f"{errors}/{len(QUERIES)} queries failed")

@@ -9,5 +9,6 @@
   {"id": "traderjoes", "name": "Trader Joe's", "flipp": [], "ad": "https://www.traderjoes.com/home/products", "cities": "all"},
   {"id": "kroger", "name": "Kroger", "flipp": [2781, 3883], "ad": "https://www.kroger.com/weeklyad", "cities": "houston dallas"},
   {"id": "heb", "name": "H-E-B", "flipp": [2467], "ad": "https://www.heb.com/weekly-ad", "cities": "houston dallas"},
+  {"id": "cvs", "name": "CVS", "flipp": [2264], "ad": "https://www.cvs.com/", "cities": "all"},
   {"id": "wegmans", "name": "Wegmans", "flipp": [2527], "ad": "https://www.wegmans.com/", "cities": "new_york"}
 ]

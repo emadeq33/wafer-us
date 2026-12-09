@@ -25,7 +25,7 @@ CATS = [
     ("household", r"paper towel|toilet|tissue|detergent|dish soap|dishwasher|trash bag|bleach|cleaner|wipes|foil|napkin|sponge|laundry"),
     ("personal", r"shampoo|conditioner|toothpaste|toothbrush|body wash|deodorant|soap|lotion|razor|mouthwash|diaper"),
     ("snacks", r"chips|cookie|cracker|candy|chocolate|popcorn|pretzel|snack|ice cream|gummies|nuts\b|doritos|oreo"),
-    ("beverages", r"\bwater\b|soda|juice|coffee|tea\b|cola|pepsi|sprite|gatorade|lemonade|drink|beverage|kombucha"),
+    ("beverages", r"\bwater\b|soda|juice|coffee|tea\b|cola|pepsi|sprite|gatorade|lemonade|drink|beverage|kombucha|energy|celsius|red bull"),
     ("dairy", r"milk|egg|(?<!peanut )butter|cheese|yogurt|cream|creamer|sour cream"),
     ("meat", r"chicken|beef|steak|pork|bacon|sausage|turkey|ham\b|salmon|shrimp|fish|tilapia|cod\b|crab|lobster|meatball|wings|ribs|roast"),
     ("produce", r"banana|apple|strawberr|blueberr|grape|orange|lemon|lime|avocado|tomato|potato|onion|lettuce|salad|"
@@ -89,7 +89,7 @@ def clean(raw, stores, src=""):
     return {"name": name, "key": key_of(name, per), "store": raw["store"], "price": round(price, 2),
             "was": round(was, 2) if was and was > price else None, "deal": raw.get("deal", ""), "per": per,
             "size": size_of(name), "cat": cat, "until": raw.get("until"), "img": raw.get("img", ""),
-            "src": src, "cities": raw.get("cities")}
+            "is_promo": raw.get("is_promo", True) is not False, "src": src, "cities": raw.get("cities")}
 
 
 def cities_of(store, all_cities):

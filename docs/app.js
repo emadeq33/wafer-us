@@ -29,10 +29,10 @@ function render() {
     return '<article class="card">' + (best.img ? '<img class="pic" src="' + esc(best.img) + '" alt="" loading="lazy">' : '') +
       '<h3>' + esc(best.name) + '</h3>' + (best.size ? '<div class="muted note">' + esc(best.size) + '</div>' : '') +
       '<div class="best"><b>' + money(best, withTax(best)) + '</b>' + (best.was ? '<span class="was">$' + best.was.toFixed(2) + '</span>' : '') +
-      '<span class="tag">Lowest Price: ' + esc(storeName(best)) + '</span></div>' +
+      '<span class="tag">Lowest Price: ' + esc(storeName(best)) + '</span>' + (best.is_promo === true ? '<span class="deal">Weekly Deal</span>' : '') + '</div>' +
       '<div class="muted note">' + (best.deal ? esc(best.deal) + ' · ' : '') + (best.until ? 'through ' + esc(best.until) + ' · ' : '') +
       '<a href="' + esc(adLink(best)) + '" target="_blank" rel="noopener">weekly ad</a></div>' +
-      (g.length > 1 ? '<ul>' + g.map(o => '<li><a href="' + esc(adLink(o)) + '" target="_blank" rel="noopener">' + esc(storeName(o)) + '</a><span>' + money(o, withTax(o)) + '</span></li>').join('') + '</ul>' : '') +
+      (g.length > 1 ? '<ul>' + g.map(o => '<li><a href="' + esc(adLink(o)) + '" target="_blank" rel="noopener">' + esc(storeName(o)) + '</a><span>' + (o.is_promo === true ? '<span class="deal">Weekly Deal</span> ' : '') + money(o, withTax(o)) + '</span></li>').join('') + '</ul>' : '') +
       '</article>';
   }).join('');
   $('info').textContent = list.length ? list.length + ' products' : (offers.length ? 'No results.' : 'No offers for your city yet today.');
@@ -53,7 +53,7 @@ async function loadCity(id) {
   } catch (e) { offers = []; }
   const have = new Set(offers.map(o => o.store));
   const missing = Object.values(stores).filter(s => (s.cities === 'all' || s.cities.split(' ').includes(id)) && !have.has(s.id));
-  $('nodata').textContent = missing.length ? 'No weekly-ad prices this week for: ' + missing.map(s => s.name).join(', ') + '.' : '';
+  $('nodata').textContent = missing.length ? 'No prices available yet for: ' + missing.map(s => s.name).join(', ') + '.' : '';
   render();
 }
 

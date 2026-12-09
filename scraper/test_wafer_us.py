@@ -45,6 +45,18 @@ class ItemOffer(unittest.TestCase):
     def test_until_is_local_date(self):
         self.assertEqual(sources.item_offer(item(), MERCH, NOW, -5)["until"], "2026-12-15")
 
+    def test_promo_and_shelf_tagged(self):
+        self.assertTrue(sources.item_offer(item(), MERCH, NOW, -5)["is_promo"])
+        e = {"merchant_id": 2415, "name": "Monster Energy 16 oz", "current_price": 2.79, "global_id": "g1"}
+        o = sources.ecom_offer(e, MERCH)
+        self.assertEqual((o["is_promo"], o["price"], o["until"]), (False, 2.79, None))
+        self.assertIsNone(sources.ecom_offer(dict(e, merchant_id=9999), MERCH))
+        c = wafer.clean(dict(o, store="publix"), STORES)
+        self.assertEqual((c["is_promo"], c["cat"]), (False, "beverages"))
+        got = sources.fetch_city({"id": "x", "zip": "1", "utc": -5}, MERCH, pause=0,
+                                 get=lambda u: {"items": [item()], "ecom_items": [e]})
+        self.assertEqual(sorted(o["is_promo"] for o in got), [False, True])
+
     def test_city_raises_when_most_queries_fail(self):
         def bad(url):
             raise OSError("down")
