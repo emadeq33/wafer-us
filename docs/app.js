@@ -31,7 +31,7 @@ function render() {
       '<div class="best"><b>' + money(best, withTax(best)) + '</b>' + (best.was ? '<span class="was">$' + best.was.toFixed(2) + '</span>' : '') +
       '<span class="tag">Lowest Price: ' + esc(storeName(best)) + '</span>' + (best.is_promo === true ? '<span class="deal">Weekly Deal</span>' : '') + '</div>' +
       '<div class="muted note">' + (best.deal ? esc(best.deal) + ' · ' : '') + (best.until ? 'through ' + esc(best.until) + ' · ' : '') +
-      '<a href="' + esc(adLink(best)) + '" target="_blank" rel="noopener">weekly ad</a></div>' +
+      '<a href="' + esc(adLink(best)) + '" target="_blank" rel="noopener">' + (best.is_promo === true ? 'weekly ad' : 'store') + '</a></div>' +
       (g.length > 1 ? '<ul>' + g.map(o => '<li><a href="' + esc(adLink(o)) + '" target="_blank" rel="noopener">' + esc(storeName(o)) + '</a><span>' + (o.is_promo === true ? '<span class="deal">Weekly Deal</span> ' : '') + money(o, withTax(o)) + '</span></li>').join('') + '</ul>' : '') +
       '</article>';
   }).join('');
