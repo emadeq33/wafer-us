@@ -3,9 +3,11 @@
 Each source returns raw offers (see wafer.py). Only items with a real shelf/flyer price are kept:
 BOGO, "$X off", "starting at" and case (wholesale) prices are skipped, never guessed.
 """
+import base64
 import datetime
 import functools
 import json
+import os
 import pathlib
 import re
 import time
@@ -96,11 +98,70 @@ def fetch_city(city, merchants, get=_get, pause=0.7):
     return out
 
 
+KROGER = "https://api.kroger.com/v1"
+
+
+def kroger_offer(p, utc):
+    """One Kroger Products API item: shelf price, or the promo price (is_promo) while Kroger runs one."""
+    it = (p.get("items") or [{}])[0]
+    pr = it.get("price") or {}
+    regular, promo = pr.get("regular") or 0, pr.get("promo") or 0
+    if not p.get("description") or regular <= 0:
+        return None
+    on_sale = 0 < promo < regular
+    until = None
+    if on_sale and pr.get("expirationDate"):
+        until = (_date(pr["expirationDate"]["value"]) + datetime.timedelta(hours=utc)).date().isoformat()
+    img = next((s["url"] for i in p.get("images", []) if i.get("perspective") == "front"
+                for s in i.get("sizes", []) if s.get("size") == "medium"), "")
+    return {"name": f"{p['description']} {it.get('size', '')}".strip(), "store": "kroger",
+            "price": promo if on_sale else regular, "deal": "", "per": "", "was": regular if on_sale else None,
+            "until": until, "img": img, "l1": "", "l2": "", "is_promo": on_sale}
+
+
+def _kroger_token(cid, secret):
+    auth = base64.b64encode(f"{cid}:{secret}".encode()).decode()
+    req = urllib.request.Request(f"{KROGER}/connect/oauth2/token", data=b"grant_type=client_credentials&scope=product.compact",
+                                 headers={"Authorization": "Basic " + auth, "Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)["access_token"]
+
+
+def fetch_kroger(city, get=None, pause=0.3):
+    """Everyday shelf prices (and Kroger's own promos) at the Kroger store nearest the city ZIP."""
+    if get is None:
+        h = {"Authorization": "Bearer " + _kroger_token(os.environ["KROGER_CLIENT_ID"], os.environ["KROGER_CLIENT_SECRET"]),
+             "Accept": "application/json"}
+        get = lambda url: json.load(urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=30))
+    loc = get(f"{KROGER}/locations?filter.zipCode.near={city['zip']}&filter.limit=1&filter.chain=KROGER")["data"][0]["locationId"]
+    out, seen, errors = [], set(), 0
+    for q in QUERIES:
+        try:
+            data = get(f"{KROGER}/products?filter.term={urllib.parse.quote(q)}&filter.locationId={loc}&filter.limit=10")["data"]
+        except Exception:
+            errors += 1
+            continue
+        finally:
+            time.sleep(pause)
+        for p in data:
+            o = kroger_offer(p, city["utc"])
+            if o and p.get("productId") not in seen:
+                seen.add(p.get("productId"))
+                out.append(dict(o, cities=[city["id"]]))
+    if errors > len(QUERIES) // 2:
+        raise RuntimeError(f"{errors}/{len(QUERIES)} queries failed")
+    return out
+
+
 def _load():
     stores = json.loads((DOCS / "stores.json").read_text("utf-8"))
     merchants = {mid: s["id"] for s in stores for mid in s["flipp"]}
     cities = json.loads((DOCS / "cities.json").read_text("utf-8"))
-    return {f"flipp:{c['id']}": functools.partial(fetch_city, c, merchants) for c in cities}
+    out = {f"flipp:{c['id']}": functools.partial(fetch_city, c, merchants) for c in cities}
+    if os.environ.get("KROGER_CLIENT_ID") and os.environ.get("KROGER_CLIENT_SECRET"):  # set as GitHub secrets
+        kroger = next(s for s in stores if s["id"] == "kroger")["cities"].split()
+        out.update({f"kroger:{c['id']}": functools.partial(fetch_kroger, c) for c in cities if c["id"] in kroger})
+    return out
 
 
 ALL = _load()

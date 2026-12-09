@@ -57,6 +57,18 @@ class ItemOffer(unittest.TestCase):
                                  get=lambda u: {"items": [item()], "ecom_items": [e]})
         self.assertEqual(sorted(o["is_promo"] for o in got), [False, True])
 
+    def test_kroger_regular_and_promo(self):
+        p = {"productId": "1", "description": "Monster Energy Original Energy Drink Can",
+             "items": [{"size": "1 can / 16 fl oz", "price": {"regular": 3.59}}]}
+        o = sources.kroger_offer(p, -6)
+        self.assertEqual((o["price"], o["is_promo"], o["was"], wafer.size_of(o["name"])), (3.59, False, None, "16 fl oz"))
+        p["items"][0]["price"] = {"regular": 25.99, "promo": 24.99, "expirationDate": {"value": "2026-12-16T05:59:59Z"}}
+        o = sources.kroger_offer(p, -6)
+        self.assertEqual((o["price"], o["is_promo"], o["was"], o["until"]), (24.99, True, 25.99, "2026-12-15"))
+        got = sources.fetch_kroger({"id": "houston", "zip": "77002", "utc": -6}, pause=0,
+                                   get=lambda u: {"data": [{"locationId": "1"}]} if "/locations" in u else {"data": [p]})
+        self.assertEqual(len(got), 1)
+
     def test_city_raises_when_most_queries_fail(self):
         def bad(url):
             raise OSError("down")

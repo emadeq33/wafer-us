@@ -14,6 +14,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: cd scraper && python -m unittest -q test_wafer_us && python wafer.py
+        env:
+          KROGER_CLIENT_ID: ${{ secrets.KROGER_CLIENT_ID }}
+          KROGER_CLIENT_SECRET: ${{ secrets.KROGER_CLIENT_SECRET }}
       - name: commit offers
         run: |
           git config user.name "wafer-us-bot"
