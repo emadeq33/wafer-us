@@ -10,8 +10,5 @@
   {"id": "kroger", "name": "Kroger", "flipp": [2781, 3883], "ad": "https://www.kroger.com/weeklyad", "cities": "houston dallas"},
   {"id": "heb", "name": "H-E-B", "flipp": [2467], "ad": "https://www.heb.com/weekly-ad", "cities": "houston dallas"},
   {"id": "cvs", "name": "CVS", "flipp": [2264], "ad": "https://www.cvs.com/", "cities": "all"},
-  {"id": "instacart", "name": "Instacart", "type": "delivery", "flipp": [], "ad": "https://www.instacart.com/", "cities": "all"},
-  {"id": "doordash_dashmart", "name": "DoorDash DashMart", "type": "delivery", "flipp": [], "ad": "https://www.doordash.com/", "cities": "all"},
-  {"id": "ubereats_grocery", "name": "Uber Eats Grocery", "type": "delivery", "flipp": [], "ad": "https://www.ubereats.com/", "cities": "all"},
   {"id": "wegmans", "name": "Wegmans", "flipp": [2527], "ad": "https://www.wegmans.com/", "cities": "new_york"}
 ]

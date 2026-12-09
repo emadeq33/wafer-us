@@ -14,18 +14,14 @@ const withTax = o => $('tax').checked && TAXED.has(o.cat) ? o.price * (1 + city.
 const money = (o, n) => '$' + n.toFixed(2) + (o.per ? '/lb' : '');
 const storeName = o => stores[o.store] ? stores[o.store].name : o.store;
 const adLink = o => stores[o.store] ? stores[o.store].ad : '#';
-const isDelivery = o => stores[o.store] && stores[o.store].type === 'delivery';
-const storeLabel = o => '<a href="' + esc(adLink(o)) + '" target="_blank" rel="noopener">' + esc(storeName(o)) + '</a>' +
-  (isDelivery(o) ? ' <span class="fast">Rapid Delivery</span>' : '');
+const storeLabel = o => '<a href="' + esc(adLink(o)) + '" target="_blank" rel="noopener">' + esc(storeName(o)) + '</a>';
 const brandOk = o => !(prefs[o.cat] && prefs[o.cat].length) || prefs[o.cat].includes(o.brand);
 
 function render() {
   const q = $('q').value.trim().toLowerCase();
-  const delivery = $('fast').checked;
   const groups = new Map();
   for (const o of offers) {
     if (cat !== 'all' && o.cat !== cat) continue;
-    if (!delivery && isDelivery(o)) continue;
     if (!brandOk(o)) continue; // hidden brands never compete for Lowest Price
     if (q && !q.split(/\s+/).every(w => o.key.includes(w))) continue;
     const g = o.g || o.key;
@@ -43,7 +39,7 @@ function render() {
     return '<article class="card">' + (best.img ? '<img class="pic" src="' + esc(best.img) + '" alt="" loading="lazy">' : '') +
       '<h3>' + esc(best.name) + '</h3>' + '<div class="muted note">' + esc([best.brand, best.size].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="best"><b>' + money(best, withTax(best)) + '</b>' + (best.was ? '<span class="was">$' + best.was.toFixed(2) + '</span>' : '') +
-      '<span class="tag">Lowest Price: ' + esc(storeName(best)) + '</span>' + (isDelivery(best) ? '<span class="fast">Rapid Delivery</span>' : '') +
+      '<span class="tag">Lowest Price: ' + esc(storeName(best)) + '</span>' +
       (best.is_promo === true ? '<span class="deal">Weekly Deal</span>' : '') + '</div>' +
       '<div class="muted note">' + (best.deal ? esc(best.deal) + ' · ' : '') + (best.until ? 'through ' + esc(best.until) + ' · ' : '') +
       '<a href="' + esc(adLink(best)) + '" target="_blank" rel="noopener">' + (best.is_promo === true ? 'weekly ad' : 'store') + '</a></div>' +
@@ -99,7 +95,6 @@ async function start() {
   stores = Object.fromEntries(stores.map(s => [s.id, s]));
   $('cities').innerHTML = cities.map(c => '<button type="button" data-city="' + c.id + '">' + esc(c.name) + '</button>').join('');
   $('tax').checked = localStorage.getItem('wafer-us-tax') === '1';
-  $('fast').checked = localStorage.getItem('wafer-us-delivery') === '1';
   drawCats();
   loadCity(localStorage.getItem('wafer-us-city'));
 }
@@ -109,7 +104,6 @@ $('cats').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { cat 
 $('pick').onclick = () => $('dlg').showModal();
 $('q').oninput = render;
 $('tax').onchange = () => { localStorage.setItem('wafer-us-tax', $('tax').checked ? '1' : '0'); render(); };
-$('fast').onchange = () => { localStorage.setItem('wafer-us-delivery', $('fast').checked ? '1' : '0'); render(); };
 $('brandsBtn').onclick = () => { $('bq').value = ''; drawBrands(); $('bdlg').showModal(); };
 $('bq').oninput = drawBrands;
 $('bdone').onclick = () => $('bdlg').close();

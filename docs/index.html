@@ -24,7 +24,6 @@ input[type=search]{width:100%;font:inherit;padding:10px 12px;border-radius:10px;
 .best b{font-size:1.3rem;color:var(--blue)}
 .tag{background:var(--gold);color:#000;border-radius:8px;padding:1px 8px;font-size:.8rem}
 .deal{background:#e7f6ec;color:#0b6b2b;border-radius:8px;padding:1px 8px;font-size:.75rem}
-.fast{background:#e8eefb;color:var(--blue);border-radius:8px;padding:1px 8px;font-size:.75rem}
 .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 #bdlg{max-width:560px}
 #bdlg input[type=search]{width:100%;font:inherit;padding:8px 10px;border-radius:10px;border:1px solid #ccd;margin:6px 0}
@@ -50,8 +49,7 @@ dialog .cities{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
 <main>
   <input id="q" type="search" placeholder="Search a product, e.g. Fairlife milk" aria-label="Search">
   <label class="tax"><input id="tax" type="checkbox"> Add est. sales tax to Household &amp; Personal Care (most groceries are tax-exempt)</label>
-  <div class="tools"><label class="tax"><input id="fast" type="checkbox"> Include Rapid Delivery (Instacart, DoorDash DashMart, Uber Eats Grocery)</label>
-  <button id="brandsBtn" type="button">Preferred Brands</button></div>
+  <div class="tools"><button id="brandsBtn" type="button">Preferred Brands</button></div>
   <p class="muted note">Prices are pre-tax: weekly-ad deals (marked Weekly Deal) plus everyday shelf prices where a store publishes them, read daily from Flipp. Multi-buy deals are shown per item. Check the store's ad before you shop.</p>
   <div class="cats" id="cats" role="group" aria-label="Categories"></div>
   <p id="info" class="muted"></p>
