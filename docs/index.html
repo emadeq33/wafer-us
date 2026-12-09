@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wafer US: lowest grocery prices in your city</title>
+<style>
+:root{--blue:#034694;--gold:#dba111;--bg:#f4f6fb;--card:#fff;--ink:#1b2333;--muted:#5d6779}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--blue);color:#fff;padding:14px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:1.4rem;color:var(--gold)}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--blue);background:#fff;color:var(--blue);padding:7px 12px}
+button.on{background:var(--blue);color:#fff}
+header button{margin-inline-start:auto;border-color:var(--gold);color:#fff;background:transparent}
+main{max-width:900px;margin:auto;padding:12px}
+input[type=search]{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #ccd}
+.cats{display:flex;gap:6px;overflow-x:auto;margin:10px 0}
+.cats button{white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.card{background:var(--card);border-radius:14px;padding:12px;box-shadow:0 1px 3px #0001}
+.card h3{margin:0 0 6px;font-size:1rem}
+.best{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.best b{font-size:1.3rem;color:var(--blue)}
+.tag{background:var(--gold);color:#000;border-radius:8px;padding:1px 8px;font-size:.8rem}
+.was{color:var(--muted);text-decoration:line-through;font-size:.9rem}
+ul{list-style:none;margin:8px 0 0;padding:0;font-size:.9rem}
+li{display:flex;justify-content:space-between;border-top:1px solid #eee;padding:4px 0}
+.muted{color:var(--muted)}
+.note{font-size:.85rem}
+.pic{width:100%;height:150px;object-fit:contain;background:#fff;border-radius:10px}
+a{color:var(--blue)}
+#where{color:#dfe6f5}
+label.tax{display:flex;gap:6px;align-items:center;font-size:.9rem;margin-top:8px}
+dialog{border:none;border-radius:16px;max-width:420px;width:92%}
+dialog .cities{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+</style>
+</head>
+<body>
+<header><h1>Wafer US</h1><span id="where"></span><button id="pick" type="button">Change city</button></header>
+<main>
+  <input id="q" type="search" placeholder="Search a product, e.g. Fairlife milk" aria-label="Search">
+  <label class="tax"><input id="tax" type="checkbox"> Add est. sales tax to Household &amp; Personal Care (most groceries are tax-exempt)</label>
+  <p class="muted note">Prices are pre-tax weekly-ad prices from stores in your city, read daily from Flipp. Multi-buy deals are shown per item. Check the store's ad before you shop.</p>
+  <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+  <p id="info" class="muted"></p>
+  <div class="grid" id="list"></div>
+  <p id="nodata" class="muted note"></p>
+</main>
+<dialog id="dlg" aria-labelledby="dlgt"><h2 id="dlgt">Choose your city</h2><p class="muted">We only show stores that operate in your city.</p><div class="cities" id="cities"></div></dialog>
+<script src="app.js"></script>
+</body>
+</html>

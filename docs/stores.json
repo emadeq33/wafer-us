@@ -1,0 +1,13 @@
+[
+  {"id": "walmart", "name": "Walmart", "flipp": [], "ad": "https://www.walmart.com/shop/deals", "cities": "all"},
+  {"id": "publix", "name": "Publix", "flipp": [2361], "ad": "https://www.publix.com/savings/weekly-ad", "cities": "jacksonville miami orlando tampa"},
+  {"id": "costco", "name": "Costco", "flipp": [2519], "ad": "https://www.costco.com/online-offers.html", "cities": "all"},
+  {"id": "sams", "name": "Sam's Club", "flipp": [3341], "ad": "https://www.samsclub.com/instant-savings", "cities": "jacksonville miami orlando tampa chicago houston dallas los_angeles"},
+  {"id": "target", "name": "Target", "flipp": [2040], "ad": "https://weeklyad.target.com/", "cities": "all"},
+  {"id": "aldi", "name": "Aldi", "flipp": [2353], "ad": "https://www.aldi.us/weekly-specials/weekly-ads/", "cities": "all"},
+  {"id": "winndixie", "name": "Winn-Dixie", "flipp": [2415], "ad": "https://www.winndixie.com/weeklyad", "cities": "jacksonville miami orlando tampa"},
+  {"id": "traderjoes", "name": "Trader Joe's", "flipp": [], "ad": "https://www.traderjoes.com/home/products", "cities": "all"},
+  {"id": "kroger", "name": "Kroger", "flipp": [2781, 3883], "ad": "https://www.kroger.com/weeklyad", "cities": "houston dallas"},
+  {"id": "heb", "name": "H-E-B", "flipp": [2467], "ad": "https://www.heb.com/weekly-ad", "cities": "houston dallas"},
+  {"id": "wegmans", "name": "Wegmans", "flipp": [2527], "ad": "https://www.wegmans.com/", "cities": "new_york"}
+]

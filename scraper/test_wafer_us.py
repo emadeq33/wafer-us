@@ -1,0 +1,104 @@
+import datetime
+import json
+import pathlib
+import tempfile
+import unittest
+from unittest import mock
+
+import sources
+import wafer
+
+NOW = datetime.datetime(2026, 12, 8, 15, tzinfo=datetime.timezone.utc)
+MERCH = {2415: "winndixie", 2361: "publix", 2467: "heb"}
+STORES = {s["id"]: s for s in json.loads((wafer.DOCS / "stores.json").read_text("utf-8"))}
+CITIES = [c["id"] for c in json.loads((wafer.DOCS / "cities.json").read_text("utf-8"))]
+
+
+def item(**kw):
+    it = {"id": 1, "merchant_id": 2415, "name": "Fairlife Ultra Filtered Milk", "current_price": 9,
+          "pre_price_text": None, "post_price_text": None, "original_price": None,
+          "valid_from": "2026-12-02T05:00:00+00:00", "valid_to": "2026-12-16T04:59:59+00:00", "_L1": "", "_L2": ""}
+    it.update(kw)
+    return it
+
+
+class ItemOffer(unittest.TestCase):
+    def test_multi_buy_is_divided(self):
+        for pre in ("2/", "final price 2/", "SALE 2 for"):
+            o = sources.item_offer(item(pre_price_text=pre), MERCH, NOW, -5)
+            self.assertEqual((o["price"], o["deal"]), (4.5, "2 for $9"), pre)
+
+    def test_per_lb_kept_apart(self):
+        o = sources.item_offer(item(name="Chicken Breast", current_price=1.99, post_price_text="/LB."), MERCH, NOW, -5)
+        self.assertEqual(o["per"], "lb")
+        self.assertNotEqual(wafer.key_of("Chicken Breast", "lb"), wafer.key_of("Chicken Breast"))
+
+    def test_no_price_bogo_case_dropped(self):
+        for kw in ({"current_price": None}, {"pre_price_text": "Buy 1 Get 1 FREE*"}, {"post_price_text": "cs"},
+                   {"post_price_text": "off"}, {"merchant_id": 9999}):
+            self.assertIsNone(sources.item_offer(item(**kw), MERCH, NOW, -5), kw)
+
+    def test_future_and_past_ads_dropped(self):
+        self.assertIsNone(sources.item_offer(item(valid_from="2026-12-09T05:00:00+00:00"), MERCH, NOW, -5))
+        self.assertIsNone(sources.item_offer(item(valid_to="2026-12-08T04:59:59+00:00"), MERCH, NOW, -5))
+
+    def test_until_is_local_date(self):
+        self.assertEqual(sources.item_offer(item(), MERCH, NOW, -5)["until"], "2026-12-15")
+
+    def test_city_raises_when_most_queries_fail(self):
+        def bad(url):
+            raise OSError("down")
+        with self.assertRaises(RuntimeError):
+            sources.fetch_city({"id": "x", "zip": "1", "utc": -5}, MERCH, get=bad, pause=0)
+
+
+class Clean(unittest.TestCase):
+    def test_units_and_brands(self):
+        self.assertEqual(wafer.size_of("Milk 1 Gallon"), "1 gal")
+        self.assertEqual(wafer.size_of("Juice 52 fl. oz"), "52 fl oz")
+        self.assertEqual(wafer.size_of("Coke 12 Pk"), "12 pack")
+        self.assertEqual(wafer.size_of("Eggs 18 ct"), "18 ct")
+        self.assertEqual(wafer.tidy("GREAT VALUE® Whole Milk†"), "Great Value Whole Milk")
+
+    def test_categories(self):
+        self.assertEqual(wafer.cat_of("Jif Peanut Butter"), "pantry")
+        self.assertEqual(wafer.cat_of("Hershey's Milk Chocolate"), "snacks")
+        self.assertEqual(wafer.cat_of("Bounty Paper Towels"), "household")
+        self.assertEqual(wafer.cat_of("Samsung TV"), "")
+
+    def test_unknown_store_and_non_grocery_dropped(self):
+        self.assertIsNone(wafer.clean({"name": "Milk", "store": "nope", "price": 3}, STORES))
+        self.assertIsNone(wafer.clean({"name": "Samsung TV", "store": "target", "price": 300}, STORES))
+        self.assertEqual(wafer.clean({"name": "Milk", "store": "target", "price": 3}, STORES)["cat"], "dairy")
+
+
+class Write(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.p = mock.patch.object(wafer, "DOCS", pathlib.Path(self.tmp.name))
+        self.p.start()
+
+    def tearDown(self):
+        self.p.stop()
+        self.tmp.cleanup()
+
+    def read(self, city):
+        return json.loads((wafer.DOCS / "offers" / f"{city}.json").read_text("utf-8"))["offers"]
+
+    def offer(self, store, src="flipp:jacksonville", city="jacksonville", until="2026-12-15"):
+        return wafer.clean({"name": "Whole Milk", "store": store, "price": 3, "until": until, "cities": [city]}, STORES, src)
+
+    def test_whitelist_keeps_heb_and_wegmans_out_of_jacksonville(self):
+        rows = [self.offer("heb"), self.offer("wegmans"), self.offer("kroger"), self.offer("publix"), self.offer("publix")]
+        wafer.write(rows, STORES, CITIES, set(), "2026-12-08")
+        self.assertEqual([o["store"] for o in self.read("jacksonville")], ["publix"])  # duplicate collapsed
+        self.assertEqual(self.read("houston"), [])  # an offer tagged for Jacksonville never leaks elsewhere
+
+    def test_failed_source_keeps_yesterday(self):
+        wafer.write([self.offer("publix"), self.offer("aldi", until="2026-12-07")], STORES, CITIES, set(), "2026-12-07")
+        wafer.write([], STORES, CITIES, {"flipp:jacksonville"}, "2026-12-08")
+        self.assertEqual([o["store"] for o in self.read("jacksonville")], ["publix"])  # expired one dropped
+
+
+if __name__ == "__main__":
+    unittest.main()
