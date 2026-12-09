@@ -114,7 +114,7 @@ def kroger_offer(p, utc):
         until = (_date(pr["expirationDate"]["value"]) + datetime.timedelta(hours=utc)).date().isoformat()
     img = next((s["url"] for i in p.get("images", []) if i.get("perspective") == "front"
                 for s in i.get("sizes", []) if s.get("size") == "medium"), "")
-    return {"name": f"{p['description']} {it.get('size', '')}".strip(), "store": "kroger",
+    return {"name": f"{p['description']} {it.get('size', '')}".strip(), "store": "kroger", "brand": p.get("brand") or "",
             "price": promo if on_sale else regular, "deal": "", "per": "", "was": regular if on_sale else None,
             "until": until, "img": img, "l1": "", "l2": "", "is_promo": on_sale}
 

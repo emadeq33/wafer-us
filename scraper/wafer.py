@@ -15,10 +15,29 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 
-BRANDS = ["Great Value", "Kirkland Signature", "Kirkland", "Publix", "Tyson", "Fairlife", "Chobani", "Good & Gather",
+BRANDS = ["Great Value", "Kirkland Signature", "Publix", "Tyson", "Fairlife", "Chobani", "Good & Gather",
           "Market Pantry", "Member's Mark", "Simply Nature", "Happy Farms", "Winn-Dixie", "Know & Love", "Kroger",
-          "H-E-B", "Wegmans", "Trader Joe's", "Coca-Cola", "Pepsi", "Tide", "Bounty", "Charmin", "Dove", "Colgate"]
-_BRAND_RX = [(re.compile(r"\b" + re.escape(b) + r"\b", re.I), b) for b in BRANDS]
+          "Simple Truth", "Private Selection", "H-E-B", "Wegmans", "Trader Joe's", "Coca-Cola", "Pepsi", "Tide",
+          "Bounty", "Charmin", "Dove", "Colgate", "Boar's Head", "Ben & Jerry's", "Land O Lakes", "Horizon Organic",
+          "Oscar Mayer", "Hillshire Farm", "Dr Pepper", "Head & Shoulders", "Old Spice", "Eggland's Best",
+          "Vital Farms", "Nature's Own", "Dave's Killer Bread", "Sara Lee", "Baker's Corner", "Friendly Farms",
+          "Ocean Spray", "Minute Maid", "Poland Spring", "Red Bull", "Blue Bell", "Haagen-Dazs", "Cheez-It",
+          "Lay's", "M&M's", "Reese's", "Hershey's", "Kellogg's", "General Mills", "Maxwell House", "Dunkin'",
+          "Planet Oat", "Monster", "Celsius", "Gatorade", "Lactaid", "Tillamook", "Sargento", "Philadelphia",
+          "Well Market", "Canada Dry", "Cafe Bustelo", "Nature Valley", "Pepperidge Farm", "Arm & Hammer",
+          "Mountain Dew", "Irish Spring", "Ocean's Halo", "Gold Emblem", "Boulder Canyon", "Simply Orange"]
+_BRAND_RX = [(re.compile(r"(?<![\w'])" + re.escape(b) + r"(?![\w'])", re.I), b) for b in BRANDS]
+# First words that describe the product, not who makes it.
+_GENERIC = set("whole fresh large small medium jumbo mini baby boneless skinless organic ground all natural sweet red green "
+               "yellow white black assorted select sliced shredded chunk frozen family value premium extra lean seedless "
+               "navel gala russet roma hass sharp mild grade cage free bone in on half 2 1 lowfat fat nonfat reduced "
+               "unsweetened sparkling spring purified bag box loose bunch pint quart dozen beef chicken pork "
+               "diet lemon lime mango coconut vanilla pineapple cold brown mocha seasonal iced hot sweetened".split())
+# Words that make a different product even when the rest of the name matches (Diet vs regular Mountain Dew).
+_VARIANT = set("diet zero light lite decaf decaffeinated unsweetened sugar free organic sensitive lactose 2 1 skim "
+               "whole nonfat lowfat reduced spicy mild hot".split())
+_STOP = set("a an and or of the with in for each ea drink drinks can cans bottle bottles single pack packs pk pkg ct count "
+            "oz fl lb lbs gal gallon size value original regular classic select assorted varieties variety".split())
 
 # Checked in order: the first match wins, so "milk chocolate" is a snack before it can be dairy.
 CATS = [
@@ -64,6 +83,56 @@ def size_of(name):
     return f"{float(m.group(1)):g} {unit}"
 
 
+def brand_of(name, given=""):
+    """Brand: a known brand in the name, else the source's brand, else the name's first word.
+
+    shortcut: the first-word fallback misnames some brands (e.g. "Boar's"), extend BRANDS when one shows up wrong.
+    """
+    plain = name.replace(".", "")  # "Dr. Pepper" -> "Dr Pepper"
+    for rx, b in _BRAND_RX:
+        if rx.search(plain):
+            return b
+    if given:
+        return given.strip()
+    m = re.match(r"([A-Za-z][\w'&-]*)(?:\s+([A-Za-z][\w'&-]*))?", plain)
+    if not m or m.group(1).lower() in _GENERIC:
+        return "Other"
+    # Short first words are half a name: "La Croix", "Del Monte".
+    words = [m.group(1)] + ([m.group(2)] if len(m.group(1)) <= 3 and m.group(2) else [])
+    return " ".join(w[:1].upper() + w[1:].lower() for w in words)  # str.title() would write "Campbell'S"
+
+
+def tokens(name):
+    """Words that tell one product from another: no sizes, no filler like "can" or "original"."""
+    s = _SIZE.sub(" ", name.lower())
+    return frozenset(w for w in re.sub(r"[^a-z0-9 ]+", " ", s).split() if w not in _STOP and not w.isdigit())
+
+
+def _sizes_fit(a, b):
+    """Same size; a name without a size only matches another without one, so a 24 pack never ranks against one can."""
+    return a.replace("fl oz", "oz") == b.replace("fl oz", "oz")  # flyers write drinks as "oz" or "fl oz"
+
+
+def group(rows):
+    """Set "g" on each row: rows of one product from different stores share a group, so they are compared.
+
+    Same category, same per-lb pricing, fitting sizes and at least 60% of their words in common (Jaccard).
+    """
+    reps = {}  # (cat, per, brand) -> [(tokens, size, group key)]
+    for o in sorted(rows, key=lambda o: o["key"]):
+        t = tokens(o["name"]) - tokens(o.get("brand", ""))  # brand words would make every product of a brand look alike
+        bucket = reps.setdefault((o["cat"], o["per"], o.get("brand", "").lower()), [])
+        for rt, rsize, g in bucket:
+            if (_sizes_fit(rsize, o["size"]) and not (t ^ rt) & _VARIANT
+                    and len(t & rt) / max(len(t | rt), 1) >= 0.6):
+                o["g"] = g
+                break
+        else:
+            o["g"] = o["key"]
+            bucket.append((t, o["size"], o["key"]))
+    return rows
+
+
 def cat_of(name, l1="", l2=""):
     for c, rx in _CATS:
         if rx.search(name):
@@ -88,7 +157,8 @@ def clean(raw, stores, src=""):
     per = raw.get("per", "")
     return {"name": name, "key": key_of(name, per), "store": raw["store"], "price": round(price, 2),
             "was": round(was, 2) if was and was > price else None, "deal": raw.get("deal", ""), "per": per,
-            "size": size_of(name), "cat": cat, "until": raw.get("until"), "img": raw.get("img", ""),
+            "size": size_of(name), "cat": cat, "brand": brand_of(name, raw.get("brand", "")),
+            "until": raw.get("until"), "img": raw.get("img", ""),
             "is_promo": raw.get("is_promo", True) is not False, "src": src, "cities": raw.get("cities")}
 
 
@@ -101,6 +171,7 @@ def write(offers, stores, all_cities, failed, today):
     """One file per city: only stores with a branch there; a failed source keeps its offers from the last run."""
     out = DOCS / "offers"
     out.mkdir(exist_ok=True)
+    brands = {}  # category -> brand -> offer count, across all cities
     for city in all_cities:
         old = []
         path = out / f"{city}.json"
@@ -116,7 +187,16 @@ def write(offers, stores, all_cities, failed, today):
         rows.sort(key=lambda o: (o["key"], o["price"]))
         seen = set()  # the same product in two overlapping ads: keep the store's lowest price once
         rows = [o for o in rows if (o["store"], o["key"]) not in seen and not seen.add((o["store"], o["key"]))]
+        for o in rows:  # rows kept from before this field existed
+            o.setdefault("brand", brand_of(o["name"]))
+        group(rows)
+        for o in rows:
+            brands.setdefault(o["cat"], {}).setdefault(o["brand"], 0)
+            brands[o["cat"]][o["brand"]] += 1
         path.write_text(json.dumps({"updated": today, "offers": rows}, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    # Most-offered brands first, so the Preferred Brands list starts with the ones that matter.
+    ranked = {c: [b for b, _ in sorted(bs.items(), key=lambda x: (-x[1], x[0].lower()))] for c, bs in sorted(brands.items())}
+    (DOCS / "brands.json").write_text(json.dumps(ranked, ensure_ascii=False, separators=(",", ":")), "utf-8")
 
 
 def main():

@@ -96,6 +96,28 @@ class Clean(unittest.TestCase):
         self.assertEqual(wafer.clean({"name": "Milk", "store": "target", "price": 3}, STORES)["cat"], "dairy")
 
 
+class Group(unittest.TestCase):
+    def row(self, name, store):
+        return wafer.clean({"name": name, "store": store, "price": 3}, STORES)
+
+    def test_same_product_across_stores(self):
+        a = self.row("Monster Energy Original Energy Drink Can 1 can / 16 fl oz", "kroger")
+        b = self.row("MONSTER Energy Drink 16 oz Can", "target")
+        multi = self.row("Monster Energy Original 12 pk / 16 fl oz", "costco")
+        other = self.row("Monster Energy Ultra Paradise 16 fl oz", "publix")
+        dew, diet = self.row("Mountain Dew Soda 12 pk", "kroger"), self.row("Mountain Dew Diet Soda 12-Pack", "cvs")
+        wafer.group([a, b, multi, other, dew, diet])
+        self.assertNotEqual(dew["g"], diet["g"])
+        self.assertEqual(a["g"], b["g"])
+        self.assertNotEqual(a["g"], multi["g"])  # a 12 pack never ranks against one can
+        self.assertNotEqual(a["g"], other["g"])
+
+    def test_brands(self):
+        self.assertEqual(wafer.brand_of("Boar's Head Chipotle Gouda"), "Boar's Head")
+        self.assertEqual(wafer.brand_of("Pasturebird Chicken Breasts"), "Pasturebird")
+        self.assertEqual(wafer.brand_of("Some Milk", "Kroger"), "Kroger")
+
+
 class Write(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -117,6 +139,7 @@ class Write(unittest.TestCase):
         wafer.write(rows, STORES, CITIES, set(), "2026-12-08")
         self.assertEqual([o["store"] for o in self.read("jacksonville")], ["publix"])  # duplicate collapsed
         self.assertEqual(self.read("houston"), [])  # an offer tagged for Jacksonville never leaks elsewhere
+        self.assertEqual(json.loads((wafer.DOCS / "brands.json").read_text("utf-8")), {"dairy": ["Other"]})
 
     def test_failed_source_keeps_yesterday(self):
         wafer.write([self.offer("publix"), self.offer("aldi", until="2026-12-07")], STORES, CITIES, set(), "2026-12-07")
